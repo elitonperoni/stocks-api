@@ -9,6 +9,7 @@ using Application.HttpRequest;
 using Application.Services.Interfaces;
 using Application.Stocks.Get.Queries;
 using Application.Stocks.Get.Responses;
+using Domain.Stocks;
 using SharedKernel;
 
 namespace Application.Stocks.Get;
@@ -18,23 +19,30 @@ internal sealed class GetStocksQueryHandler(IHttpService httpService) : IQueryHa
 
     public async Task<Result<List<StockResponse>>> Handle(GetStocksQuery query, CancellationToken cancellationToken)
     {
-        HttpRequestBuilder httpRequest = new()
+        try
         {
-            Uri = BuildUri(query, U),
-        };
+            HttpRequestBuilder httpRequest = new()
+            {
+                Uri = BuildUri(query, U),
+            };
 
-        JsonNode? response = await httpService.GetAsync(httpRequest);
+            JsonNode? response = await httpService.GetAsync(httpRequest);
 
-        List<StockResponse> stock = response?["stocks"]?.DeserializeToObject<List<StockResponse>>() ?? new();
+            List<StockResponse> stock = response?["stocks"]?.DeserializeToObject<List<StockResponse>>() ?? new();
 
-        int index = 1;
-        stock.ForEach(p =>
+            int index = 1;
+            stock.ForEach(p =>
+            {
+                p.Id = index;
+                index += 1;
+            });
+
+            return await Task.FromResult(Result<List<StockResponse>>.Success(stock));
+        }
+        catch (Exception)
         {
-            p.Id = index;
-            index += 1;
-        });
-
-        return await Task.FromResult(Result<List<StockResponse>>.Success(stock));
+            return await Task.FromResult(Result<List<StockResponse>>.Success(new List<StockResponse>()));
+        }
     }
     private Uri BuildUri(GetStocksQuery query, string uri)
     {
