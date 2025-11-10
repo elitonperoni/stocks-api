@@ -26,8 +26,8 @@ public class HttpService : IHttpService
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 using Stream stream = await response.Content.ReadAsStreamAsync();
-                JsonNode? node = await JsonNode.ParseAsync(stream);
-                return node as JsonObject;
+                JsonNode? node = await JsonNode.ParseAsync(stream);                
+                return node;
             }
 
             return null;
